@@ -35,7 +35,7 @@ pub const BufferedDataHandling = enum {
 //   Init / DeInit
 //-----------------------------------------------------------------------------//
 
-pub fn init(prm: gfx_core.TextureParams, comptime shader_dir: []const u8) !void {
+pub fn init(io: std.Io, prm: gfx_core.TextureParams, comptime shader_dir: []const u8) !void {
     fullscreen.vao = try gfx_core.genVAO();
 
     fullscreen.fb = try gfx_core.createFramebuffer(cfg_gfx.fullscreen.fbo_size_x_max,
@@ -43,19 +43,19 @@ pub fn init(prm: gfx_core.TextureParams, comptime shader_dir: []const u8) !void 
                                                    prm);
     updateFramebufferSize(gfx_core.getWindowWidth(), gfx_core.getWindowHeight());
 
-    fullscreen.sp = try gfx_core.createShaderProgramFromFiles(
+    fullscreen.sp = try gfx_core.createShaderProgramFromFiles(io,
         shader_dir ++ "fullscreen.vert",
         shader_dir ++ "fullscreen.frag");
-    shader_program_pxy_crgba_f32 = try gfx_core.createShaderProgramFromFiles(
+    shader_program_pxy_crgba_f32 = try gfx_core.createShaderProgramFromFiles(io,
         shader_dir ++ "pxy_crgba_f32_base.vert",
         shader_dir ++ "pxy_crgba_f32_base.frag");
-    shader_program_pxy_cuni_f32 = try gfx_core.createShaderProgramFromFiles(
+    shader_program_pxy_cuni_f32 = try gfx_core.createShaderProgramFromFiles(io,
         shader_dir ++ "pxy_f32_base.vert",
         shader_dir ++ "pxy_cuni_f32.frag");
-    shader_program_pxy_tuv_cuni_f32 = try gfx_core.createShaderProgramFromFiles(
+    shader_program_pxy_tuv_cuni_f32 = try gfx_core.createShaderProgramFromFiles(io,
         shader_dir ++ "pxy_tuv_f32_base.vert",
         shader_dir ++ "pxy_tuv_cuni_f32_base.frag");
-    shader_program_pxy_tuv_cuni_f32_font = try gfx_core.createShaderProgramFromFiles(
+    shader_program_pxy_tuv_cuni_f32_font = try gfx_core.createShaderProgramFromFiles(io,
         shader_dir ++ "pxy_tuv_f32_base.vert",
         shader_dir ++ "pxy_tuv_cuni_f32_font.frag");
 

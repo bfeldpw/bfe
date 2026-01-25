@@ -679,9 +679,9 @@ pub fn createShaderProgram(vs: u32, fs: u32) !u32 {
     }
 }
 
-pub fn createShaderProgramFromFiles(vs: []const u8, fs: []const u8) !u32 {
-    const vs_id = try loadAndCompileShader(vs, ShaderType.Vertex);
-    const fs_id = try loadAndCompileShader(fs, ShaderType.Fragment);
+pub fn createShaderProgramFromFiles(io: std.Io, vs: []const u8, fs: []const u8) !u32 {
+    const vs_id = try loadAndCompileShader(io, vs, ShaderType.Vertex);
+    const fs_id = try loadAndCompileShader(io, fs, ShaderType.Fragment);
     const sp_id = try createShaderProgram(vs_id, fs_id);
     try deleteShaderObject(vs_id);
     try deleteShaderObject(fs_id);
@@ -704,35 +704,36 @@ pub fn deleteShaderProgram(id: u32) !void {
     }
 }
 
-pub fn loadAndCompileShader(file_name: []const u8, t: ShaderType) !u32 {
+pub fn loadAndCompileShader(io: std.Io, file_name: []const u8, t: ShaderType) !u32 {
     var shader_src: []u8 = undefined;
     errdefer allocator.free(shader_src);
 
-    try loadShader(file_name, &shader_src);
+    try loadShader(io, file_name, &shader_src);
 
     const id = try compileShader(shader_src, @intFromEnum(t));
     allocator.free(shader_src);
     return id;
 }
 
-pub fn loadShader(file_name: []const u8, src: *[]u8) !void {
+pub fn loadShader(io: std.Io, file_name: []const u8, src: *[]u8) !void {
     log_gfx.debug("Loading shader {s}", .{file_name});
-    const file = std.fs.cwd().openFile(file_name, .{}) catch |e| {
+
+    const file = (std.Io.Dir.cwd()).openFile(io, file_name, .{.mode = .read_only}) catch |e| {
         log_gfx.err("{}", .{e});
         return GraphicsError.ShaderLoadingFailed;
     };
-    defer file.close();
+    defer file.close(io);
 
-    const stat = file.stat() catch |e| {
+    const stat = file.stat(io) catch |e| {
         log_gfx.err("{}", .{e});
         return GraphicsError.ShaderLoadingFailed;
     };
     if (stat.size > 0) {
         log_gfx.debug("Shader file size: {}", .{stat.size});
         src.* = try allocator.alloc(u8, stat.size);
-        var buffer: [1024]u8 = undefined;
-        var reader = file.reader(&buffer);
-        _ = reader.read(src.*) catch |e| {
+
+        var reader = file.reader(io, src.*);
+        reader.interface.fill(stat.size) catch |e| {
             log_gfx.err("{}", .{e});
             return GraphicsError.ShaderLoadingFailed;
         };
@@ -790,7 +791,7 @@ pub fn useShaderProgram(id: u32) !void {
     }
 }
 
-pub fn finishFrame() !void {
+pub fn finishFrame(io: std.Io) !void {
     c.glfwSwapBuffers(window);
     try clearFramebuffer();
 
@@ -823,7 +824,7 @@ pub fn finishFrame() !void {
     }
 
     if (is_sleep_enabled) {
-        std.Thread.sleep(@intCast(t_s));
+        try std.Io.sleep(io, .fromNanoseconds(t_s), .awake);
         fps = 1e6 / @as(f32, @floatFromInt(@divTrunc(frame_time, 1_000)));
     } else {
         fps = 1e6 / @as(f32, @floatFromInt(t / 1000));

@@ -79,7 +79,7 @@ test "init" {
 }
 
 test "create" {
-    var id: IdType() = IdType().create();
+    const id: IdType() = IdType().create();
     try std.testing.expect(id.v == 2);
 }
 

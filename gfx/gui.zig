@@ -261,8 +261,8 @@ pub fn addTextureWidget(name_ol: []const u8, name_tw: []const u8, tw: TextureWid
 var buf_id_flat: u32 = 0;
 var buf_id_tex: u32 = 0;
 
-pub fn init() !void {
-    try fnt.init();
+pub fn init(io: std.Io) !void {
+    try fnt.init(io);
 
     const nr_of_quads = 100; // Mostly used for windows/overlays
     buf_id_flat = try gfx_base.addBuffer(12 * nr_of_quads, .PxyCuniF32, null);

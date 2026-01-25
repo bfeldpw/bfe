@@ -27,14 +27,14 @@ const FontError = error{
 //-----------------------------------------------------------------------------//
 
 /// Initialise font manager. This reserves memory for...
-pub fn init() !void {
+pub fn init(io: std.Io) !void {
     fm_log.info("Initialising font manager", .{});
     try fnt_gfx.init();
     const dir = cfg_gfx.fnt.font_dir;
-    try addFont("anka_b", dir ++ "AnkaCoder-C87-b.ttf");
-    try addFont("anka_i", dir ++ "AnkaCoder-C87-i.ttf");
-    try addFont("anka_r", dir ++ "AnkaCoder-C87-r.ttf");
-    try addFont("anka_bi", dir ++ "AnkaCoder-C87-bi.ttf");
+    try addFont(io, "anka_b", dir ++ "AnkaCoder-C87-b.ttf");
+    try addFont(io, "anka_i", dir ++ "AnkaCoder-C87-i.ttf");
+    try addFont(io, "anka_r", dir ++ "AnkaCoder-C87-r.ttf");
+    try addFont(io, "anka_bi", dir ++ "AnkaCoder-C87-bi.ttf");
 }
 
 /// Shut down font manager, freeing all allocated memory
@@ -239,16 +239,17 @@ pub fn setFont(font_name: []const u8, font_size: f32) FontError!void {
 //   Processing
 //-----------------------------------------------------------------------------//
 
-pub fn addFont(font_name: []const u8,
+pub fn addFont(io: std.Io, font_name: []const u8,
                file_name: []const u8) FontError!void {
     fm_log.info("Opening file {s}", .{file_name});
-    const file = std.fs.cwd().openFile(file_name, .{}) catch |e| {
+
+    const file = (std.Io.Dir.cwd()).openFile(io, file_name, .{.mode = .read_only}) catch |e| {
         fm_log.warn("{}", .{e});
         return FontError.FontLoadingFailed;
     };
-    defer file.close();
+    defer file.close(io);
 
-    const stat = file.stat() catch |e| {
+    const stat = file.stat(io) catch |e| {
         fm_log.warn("{}", .{e});
         return FontError.FontLoadingFailed;
     };
@@ -258,9 +259,8 @@ pub fn addFont(font_name: []const u8,
         fm_log.warn("{}", .{e});
         return FontError.FontLoadingFailed;
     };
-    var buffer: [1024]u8 = undefined;
-    var reader = file.reader(&buffer);
-    _ = reader.read(font_mem) catch |e| {
+    var reader = file.reader(io, font_mem);
+    reader.interface.fill(stat.size) catch |e| {
         fm_log.warn("{}", .{e});
         return FontError.FontLoadingFailed;
     };
